@@ -191,7 +191,7 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
   // player
  const p=player;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(p.x+p.w/2,p.y+p.h+5,29,8,0,0,7);ctx.fill();ctx.restore();
- if(p.inv>0&&Math.floor(p.inv*12)%2)return;
+ ctx.globalAlpha=p.inv>0&&Math.floor(p.inv*12)%2?.35:1;
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);
  const gait=p.ground?Math.sin(time*11)*Math.min(1,Math.abs(p.vx)/180):0;
  const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(visualTime*1.7))*0.5;
@@ -216,7 +216,8 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  if(p.attack>0){const prog=1-p.attack/.28;ctx.rotate(-1.35+prog*2.7);ctx.strokeStyle='rgba(255,244,190,.95)';ctx.lineWidth=6;ctx.beginPath();ctx.arc(2,0,58,-1.05,1.05);ctx.stroke();ctx.strokeStyle='rgba(111,220,207,.45)';ctx.lineWidth=14;ctx.beginPath();ctx.arc(2,0,64,-.9,.9);ctx.stroke();ctx.fillStyle='rgba(255,247,198,.12)';ctx.beginPath();ctx.arc(2,0,50,-1.1,1.1);ctx.fill()}else ctx.rotate(.48);
  ctx.fillStyle='#c0a554';ctx.fillRect(-5,-5,18,10);ctx.fillStyle='#8f6c36';ctx.fillRect(-7,-8,5,16);ctx.fillStyle='#bdc9ca';ctx.beginPath();ctx.moveTo(11,-5);ctx.lineTo(58,-16);ctx.lineTo(66,-10);ctx.lineTo(17,5);ctx.closePath();ctx.fill();ctx.fillStyle='#edf1e8';ctx.beginPath();ctx.moveTo(17,-3);ctx.lineTo(58,-14);ctx.lineTo(66,-10);ctx.lineTo(17,2);ctx.closePath();ctx.fill();ctx.restore();
  ctx.restore();
- // crown
+ ctx.globalAlpha=1;
+  // crown
 if(!crownTaken){ctx.fillStyle='#e5c26c';ctx.beginPath();ctx.moveTo(4050,220);ctx.lineTo(4060,195);ctx.lineTo(4075,215);ctx.lineTo(4090,195);ctx.lineTo(4100,220);ctx.lineTo(4100,235);ctx.lineTo(4050,235);ctx.fill()}
  ctx.restore();let vignette=ctx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.18,W/2,H*.48,Math.max(W,H)*.72);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,8,13,.52)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);if(won){ctx.fillStyle='rgba(12,15,32,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f2e7c3';ctx.textAlign='center';ctx.font='700 48px Georgia';ctx.fillText('DAWN RESTORED',W/2,H/2-20);ctx.font='16px Georgia';ctx.fillStyle='#cbbd9d';ctx.fillText('The kingdom is yours once more.',W/2,H/2+25);ctx.fillStyle='#a5cfbd';ctx.fillText('Press R to reclaim the throne',W/2,H/2+58)}
 }
