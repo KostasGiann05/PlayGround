@@ -37,7 +37,7 @@ function showToast(message){checkpointToast.textContent=message;checkpointToast.
 function clearInputState(){for(const k in keys)keys[k]=false;for(const k in touchKeys)touchKeys[k]=false;jumpQueued=false;jumpLatch=false}
 function renderHearts(){const hp=Math.max(0,Math.min(player.maxHp,player.hp));document.getElementById('hearts').innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="heart'+(i>=hp?' empty':'')+'">♥</span>').join('')}
 function showGameOver(){if(player.hp>0)return;if(gameOver&&gameOverPanel.style.display==='grid')return;gameOver=true;player.hp=0;renderHearts();player.vx=player.vy=0;player.attack=0;player.dash=0;clearInputState();document.getElementById('respawnName').textContent=checkpoint.name;gameOverPanel.style.display='grid'}
-function damagePlayer(){if(gameOver)return;if(player.hp<=0){showGameOver();return}player.hp=Math.max(0,player.hp-1);renderHearts();if(player.hp===0)showGameOver();else gameOverPanel.style.display='none'}
+function damagePlayer(){if(gameOver)return;if(player.inv>0)return;if(player.hp<=0){showGameOver();return}player.inv=1.2;player.hp=Math.max(0,player.hp-1);renderHearts();if(player.hp===0)showGameOver();else gameOverPanel.style.display='none'}
 function respawnAtCheckpoint(){const p=player;started=true;paused=false;won=false;gameOver=false;p.hp=p.maxHp;p.energy=100;p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.ground=false;p.inv=1.8;p.attack=0;p.dash=0;clearInputState();enemyProjectiles.length=0;camera=Math.max(0,Math.min(worldW-W,p.x-W*.38));renderHearts();gameOverPanel.style.display='none'}
 document.getElementById('respawn').onclick=respawnAtCheckpoint;
 document.getElementById('attune').addEventListener('pointerdown',e=>{e.preventDefault();touchKeys.e=true});document.getElementById('attune').addEventListener('pointerup',()=>touchKeys.e=false);document.getElementById('attune').addEventListener('pointercancel',()=>touchKeys.e=false);
@@ -62,8 +62,6 @@ let enemies=[
 ];
 let enemyProjectiles=[];
 let deathEffects=[],pickups=[],coins=0;
-let __debugDamageCount=0;
-function debugDamageOnce(){__debugDamageCount++;damagePlayer();return{hp:player.hp,gameOver,overlay:gameOverPanel.style.display||getComputedStyle(gameOverPanel).display}}
 const ancientCoins=[{x:460,y:450,g:0},{x:990,y:390,g:0},{x:1730,y:350,g:0},{x:2590,y:410,g:0},{x:3350,y:350,g:0},{x:3730,y:440,g:0}];let crownTaken=false;
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);
@@ -102,8 +100,8 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
    else if(e.type==='brute'&&Math.abs(dist)<180)e.vx=dist>0?18:-18;
    else if(e.type==='swordsman'&&Math.abs(dist)<150)e.vx=dist>0?28:-28;
    e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;
-   if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;damagePlayer()}}
-  for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.inv=1.2;p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;damagePlayer();enemyProjectiles.splice(i,1)}}
+   if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;damagePlayer()}}
+  for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;damagePlayer();enemyProjectiles.splice(i,1)}}
  for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
  if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
  renderHearts();document.getElementById('coinCount').textContent=coins;document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('mpValue').textContent=Math.round(p.energy);document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(shrineHint|| (p.x>2230?'Cross the ruined keep':'Find the lost crown'));
