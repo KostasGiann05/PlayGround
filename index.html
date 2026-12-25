@@ -100,7 +100,7 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
    else if(e.type==='brute'&&Math.abs(dist)<180)e.vx=dist>0?18:-18;
    else if(e.type==='swordsman'&&Math.abs(dist)<150)e.vx=dist>0?28:-28;
    e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;
-   if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;damagePlayer()}}
+   const touchingPlayer=rects(p,e);if(touchingPlayer&&!e.touchingPlayer){e.touchingPlayer=true;if(p.inv<=0&&p.dash<=0&&damagePlayer()){p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8}}else if(!touchingPlayer)e.touchingPlayer=false}
   for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;damagePlayer();enemyProjectiles.splice(i,1)}}
  for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
  if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
