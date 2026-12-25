@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crownfall Kingdom</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10162c;font-family:Georgia,'Times New Roman',serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;image-rendering:auto}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #1a1830}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 50% 38%,rgba(75,58,102,.28),rgba(10,14,35,.72));transition:.35s}
+#title.hidden{opacity:0;pointer-events:none}
+.kicker{letter-spacing:5px;font-size:12px;text-transform:uppercase;color:#d9c18b;margin-bottom:12px}
+h1{font-size:clamp(42px,8vw,84px);line-height:.82;margin:0;color:#f3ebcf;text-transform:uppercase;letter-spacing:3px;text-shadow:0 5px 0 #6a4778,0 9px 20px #0a0d20}
+#title p{color:#d7d4c8;margin:18px 20px 26px;font-size:15px}.play{pointer-events:auto;border:1px solid #e4c979;border-radius:3px;background:linear-gradient(#d4ad55,#9d7135);color:#fff9df;padding:13px 38px;font:700 16px Georgia,serif;letter-spacing:2px;text-transform:uppercase;box-shadow:0 6px 20px #090b1a, inset 0 1px rgba(255,255,255,.35);cursor:pointer}
+.controls{position:absolute;bottom:25px;font-size:11px;color:#aaa9bc;letter-spacing:1px}.key{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid #aaa2b4;border-radius:4px;margin:0 2px;color:#eee}.controls .key.wide{width:58px}
+#health{position:absolute;left:24px;top:20px;width:170px}.stat-title{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#d9c8a5;margin-bottom:5px}.hearts{font-size:20px;color:#d65368;letter-spacing:3px}#energy{position:absolute;right:25px;top:24px;text-align:right}.bar{width:120px;height:7px;border:1px solid rgba(255,255,255,.3);margin-top:7px}.bar i{display:block;height:100%;width:100%;background:#79b7a3}#quest{position:absolute;left:24px;top:74px;font-size:12px;color:#f0e8d1;max-width:260px}#bossbar{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:min(320px,38vw);text-align:center;display:none}.bossname{font-size:12px;letter-spacing:4px;text-transform:uppercase;margin-bottom:5px}.bosstrack{height:8px;border:1px solid #d2c8ae;background:#4a3a54}.bossfill{height:100%;background:#ce6c67;width:100%}
+.touch{position:absolute;bottom:24px;width:160px;height:70px;display:none;pointer-events:auto}.touch.left{left:20px}.touch.right{right:20px}.tc{position:absolute;border:1px solid rgba(235,225,190,.4);background:rgba(35,38,69,.35);border-radius:50%;width:58px;height:58px;color:#eee;text-align:center;line-height:54px;font-size:21px;user-select:none}.touch.left .tc:last-child{right:0}.touch.right .tc:first-child{left:0}.touch.right .tc:last-child{right:0}.jump{font-size:12px!important}
+@media(pointer:coarse){.touch{display:block}.controls{display:none}}
+@media(max-width:700px){#health{left:14px;top:12px;transform:scale(.82);transform-origin:left top}#energy{right:14px;top:14px;transform:scale(.82);transform-origin:right top}#quest{left:14px;top:58px;font-size:10px}.touch{bottom:18px}.touch.left{left:10px}.touch.right{right:10px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="health"><div class="stat-title">Warden</div><div class="hearts" id="hearts">♥ ♥ ♥</div></div><div id="energy"><div class="stat-title">Light</div><div class="bar"><i id="energyFill"></i></div></div><div id="quest">Find the lost crown</div><div id="bossbar"><div class="bossname">The Hollow King</div><div class="bosstrack"><div class="bossfill" id="bossfill"></div></div></div></div>
+<div id="title"><div class="kicker">A kingdom beyond ruin</div><h1>Crownfall</h1><p>The Hollow King has stolen the dawn.<br>Take back the crown.</p><button class="play" id="play">Begin Journey</button><div class="controls"><span class="key">A</span><span class="key">D</span> Move &nbsp; <span class="key">W</span> Jump &nbsp; <span class="key">J</span> Strike &nbsp; <span class="key wide">SHIFT</span> Dash</div></div>
+<div class="touch left"><div class="tc" data-key="a">◀</div><div class="tc" data-key="d">▶</div></div><div class="touch right"><div class="tc jump" data-key="w">JUMP</div><div class="tc" data-key="j">⚔</div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR=1,started=false,paused=false;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={},touchKeys={};addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():e.key]=true;if(e.key===' '||e.key==='ArrowUp')keys.w=true;if(e.key==='ArrowLeft')keys.a=true;if(e.key==='ArrowRight')keys.d=true;if(e.key==='Escape')paused=!paused});addEventListener('keyup',e=>{keys[e.key.toLower?e.key.toLower():e.key]=false;if(e.key===' '||e.key==='ArrowUp')keys.w=false;if(e.key==='ArrowLeft')keys.a=false;if(e.key==='ArrowRight')keys.d=false});
+document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;function down(e){e.preventPrevent();touchKeys[k]=true;if(k==='j')keys.j=true}b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>touchKeys[k]=false);b.addEventListener('pointercancel',()=>touchKeys[k]=false)});
+function down(k){return keys[k]||touchKeys[k]}document.getElementById('play').onclick=()=>{started=true;document.getElementById('title').classList.add('hidden')};
+let time=0,camera=0,shake=0,won=false;
+const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120};
+const platforms=[{x:0,y:620,w:650,h:200},{x:720,y:620,w:430,h:200},{x:1210,y:620,w:520,h:200},{x:1810,y:620,w:460,h:200},{x:2380,y:620,w:380,h:200},{x:2870,y:620,w:520,h:200},{x:3500,y:620,w:700,h:200},{x:400,y:490,w:150,h:22},{x:940,y:430,w:150,h:22},{x:1350,y:470,w:180,h:22},{x:1660,y:390,w:180,h:22},{x:2050,y:490,w:150,h:22},{x:2550,y:450,w:160,h:22},{x:3070,y:480,w:170,h:22},{x:3290,y:390,w:170,h:22},{x:3690,y:480,w:160,h:22}];
+let enemies=[{x:820,y:570,w:42,h:42,hp:2,alive:true,vx:35},{x:1350,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:1950,y:580,w:42,h:42,hp:2,alive:true,vx:35},{x:2630,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:3100,y:580,w:42,h:42,hp:3,alive:true,vx:35},{x:3820,y:580,w:42,h:42,hp:3,alive:true,vx:-35}];
+const shards=[{x:460,y:450,g:0},{x:990,y:390,g:0},{x:1730,y:350,g:0},{x:2590,y:410,g:0},{x:3350,y:350,g:0},{x:3730,y:440,g:0}];let crownTaken=false;
+function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function update(dt){if(!started||paused||won)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);p.ground=false;
+ let ax=(down('d')?1:0)-(down('a')?1:0);if(ax)p.face=ax;if(down('j')&&p.attack<=0){p.attack=.28;for(const e of enemies){if(e.alive&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<65&&e.x-p.x*p.face>-15){e.hp--;shake=5;if(e.hp<=0)e.alive=false}}}
+ if(down('w')&&p.ground)p.vy=-620;if(down('shift')&&p.energy>=35&&p.dash<=0){p.dash=.18;p.energy-=35;p.vx=p.face*650;shake=3}
+ if(p.dash>0){p.dash-=dt;p.vx=p.face*650}else p.vx+=(ax*430-p.vx)*Math.min(1,dt*12);
+ p.vy+=1450*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(20,Math.min(worldW-50,p.x));
+ for(const q of platforms){if(p.vy>=0&&p.x+p.w>q.x&&p.x<q.x+q.w&&p.y+p.h>=q.y&&p.y+p.h-q.y<Math.max(35,p.vy*dt+25)){p.y=q.y-p.h;p.vy=0;p.ground=true}}
+ if(p.y>H+250){p.hp--;p.x=p.checkpointX;p.y=300;p.vx=p.vy=0;p.inv=1.5;if(p.hp<=0)p.hp=3}
+ p.inv=Math.max(0,p.inv-dt);p.attack=Math.max(0,p.attack-dt);p.energy=Math.min(100,p.energy+18*dt);
+ if(p.x>2230)p.checkpointX=2260;
+ for(const s of shards)if(!s.g&&Math.abs(p.x-s.x)<35&&Math.abs(p.y-s.y)<55)s.g=1;
+ for(const e of enemies){if(!e.alive)continue;e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.hp--;p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;if(p.hp<=0){p.hp=3;p.x=p.checkpointX;p.y=300}}}
+ if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
+ document.getElementById('hearts').textContent='♥ '.repeat(p.hp).trim();document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(p.x>2230?'Cross the ruined keep':'Find the lost crown');
+}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill()}
+function draw(){ctx.save();ctx.clearRect(0,0,W,H);const sy=H/720,scale=Math.max(.78,Math.min(1.15,W/1100));
+ // sky
+let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#171d43');sky.addColorStop(.55,'#55466f');sky.addColorStop(1,'#b77a6d');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // moon
+ctx.fillStyle='rgba(244,224,173,.78)';ctx.beginPath();ctx.arc(W*.72-camera*.03,H*.18,70*scale,0,7);ctx.fill();ctx.fillStyle='#5d5378';ctx.beginPath();ctx.arc(W*.72-camera*.03-24,H*.16,68*scale,0,7);ctx.fill();
+ // distant mountains
+ctx.save();ctx.translate(-camera*.12,0);for(let i=-1;i<8;i++){poly([[i*300,H*.62],[i*300+170,H*.22],[i*300+340,H*.62]],i%2?'#343956':'#2c3452');poly([[i*300+100,H*.62],[i*300+260,H*.38],[i*300+420,H*.62]],'#41445d')}ctx.restore();
+ // kingdom silhouettes
+ctx.save();ctx.translate(-camera*.28,0);ctx.fillStyle='#252842';for(let x=-200;x<worldW;x+=260){ctx.fillRect(x,H*.48,180,H*.52);ctx.beginPath();ctx.moveTo(x,H*.48);ctx.lineTo(x+90,H*.36);ctx.lineTo(x+180,H*.48);ctx.fill();ctx.fillRect(x+22,H*.42,20,H*.58);ctx.fillRect(x+138,H*.42,20,H*.58)}ctx.restore();
+ // clouds/motes
+ctx.fillStyle='rgba(210,190,180,.08)';for(let i=0;i<7;i++){let x=(i*310-camera*.18+time*3)% (W+400)-200;ctx.beginPath();ctx.ellipse(x,H*(.28+(i%3)*.08),85,12,0,0,7);ctx.fill()}ctx.restore();
+ ctx.save();ctx.translate(-camera+(shake?(Math.random()-0.5)*shake:0),0);ctx.translate(0,H-720);ctx.scale(scale,scale);
+ // platform stone
+for(const q of platforms){ctx.fillStyle='#3a3e58';ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle='#62605f';ctx.fillRect(q.x,q.y,q.w,10);ctx.fillStyle='#77705f';ctx.fillRect(q.x,q.y, q.w,3);ctx.strokeStyle='#292c47';ctx.lineWidth=2;for(let x=q.x+30;x<q.x+q.w;x+=55){ctx.beginPath();ctx.moveTo(x,q.y+12);ctx.lineTo(x-8,q.y+Math.min(q.h,45));ctx.stroke()} }
+ // castle gate / crown altar
+ctx.fillStyle='#252943';ctx.fillRect(3950,180,250,440);ctx.fillStyle='#171a31';ctx.fillRect(4020,250,110,370);ctx.beginPath();ctx.arc(4075,250,55,Math.PI,0);ctx.fill();ctx.fillStyle='#d6ad62';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(4040+i*35,235-i*15);ctx.lineTo(4060+i*35,205-i*15);ctx.lineTo(4080+i*35,235-i*15);ctx.fill()}
+ // checkpoint banners
+ctx.fillStyle='#a84e58';ctx.fillRect(2200,420,8,200);ctx.beginPath();ctx.moveTo(2208,430);ctx.lineTo(2260,450);ctx.lineTo(2208,470);ctx.fill();ctx.fillStyle='#d4b66a';ctx.fillRect(2200,410,8,8);
+ // shards
+for(const s of shards){if(s.g)continue;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(time*1.5);ctx.fillStyle='#9edbd0';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(9,0);ctx.lineTo(0,14);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore();}
+ // enemies
+for(const e of enemies){if(!e.alive)continue;ctx.fillStyle='#24243a';ctx.beginPath();ctx.arc(e.x+21,e.y+18,21,Math.PI,0);ctx.fill();ctx.fillRect(e.x,e.y+18,42,24);ctx.fillStyle='#b47a79';ctx.fillRect(e.x+10,e.y+19,6,5);ctx.fillRect(e.x+26,e.y+19,6,5)}
+ // player
+const p=player;if(p.inv>0&&Math.floor(p.inv*12)%2)return;ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);ctx.fillStyle='#a66d43';ctx.fillRect(-10,-24,20,21);ctx.fillStyle='#c7b58c';ctx.fillRect(-7,-20,14,15);ctx.fillStyle='#e0cbb1';ctx.beginPath();ctx.arc(0,-24,8,Math.PI,0);ctx.fill();ctx.fillStyle='#25294a';ctx.fillRect(-15,-7,30,29);ctx.fillStyle='#b5b2a0';ctx.fillRect(-11,-1,22,19);ctx.fillStyle='#675645';ctx.fillRect(-11,22,8,20);ctx.fillRect(3,22,8,20);ctx.fillStyle='#d0aa62';ctx.fillRect(-15,-13,5,10);ctx.fillStyle='#cfd0c3';ctx.fillRect(12,-2,4,36);ctx.strokeStyle='#d0aa62';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(14,34);ctx.lineTo(16,-2);ctx.stroke();if(p.attack>0){ctx.strokeStyle='#f1e6ba';ctx.lineWidth=4;ctx.beginPath();ctx.arc(15,4,38,-1.1,1.1);ctx.stroke()}ctx.restore();
+ // crown
+if(!crownTaken){ctx.fillStyle='#e5c26c';ctx.beginPath();ctx.moveTo(4050,220);ctx.lineTo(4060,195);ctx.lineTo(4075,215);ctx.lineTo(4090,195);ctx.lineTo(4100,220);ctx.lineTo(4100,235);ctx.lineTo(4050,235);ctx.fill()}
+ ctx.restore();if(won){ctx.fillStyle='rgba(12,15,32,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f2e7c3';ctx.textAlign='center';ctx.font='700 48px Georgia';ctx.fillText('DAWN RESTORED',W/2,H/2-20);ctx.font='16px Georgia';ctx.fillStyle='#cbbd9d';ctx.fillText('The kingdom is yours once more.',W/2,H/2+25);ctx.fillStyle='#a5cfbd';ctx.fillText('Press R to reclaim the throne',W/2,H/2+58)}
+}
+let last=performance.now();addEventListener('keydown',e=>{if(won&&e.key.toLower()=='r')location.reload()});function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
