@@ -35,7 +35,9 @@ document.getElementById('play').onclick=()=>{started=true;document.getElementByI
 const gameOverPanel=document.getElementById('gameover'),checkpointToast=document.getElementById('checkpointToast');
 function showToast(message){checkpointToast.textContent=message;checkpointToast.classList.add('show');toastTimer=2.8}
 function clearInputState(){for(const k in keys)keys[k]=false;for(const k in touchKeys)touchKeys[k]=false;jumpQueued=false;jumpLatch=false}
-function showGameOver(){if(gameOver)return;gameOver=true;player.hp=0;player.vx=player.vy=0;player.attack=0;player.dash=0;clearInputState();document.getElementById('respawnName').textContent=checkpoint.name;gameOverPanel.style.display='grid'}
+function renderHearts(){document.getElementById('hearts').innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="heart'+(i>=player.hp?' empty':'')+'">♥</span>').join('')}
+function showGameOver(){if(gameOver||player.hp>0)return;gameOver=true;player.hp=0;renderHearts();player.vx=player.vy=0;player.attack=0;player.dash=0;clearInputState();document.getElementById('respawnName').textContent=checkpoint.name;gameOverPanel.style.display='grid'}
+function damagePlayer(){if(gameOver)return;player.hp=Math.max(0,player.hp-1);renderHearts();if(player.hp===0)showGameOver()}
 function respawnAtCheckpoint(){const p=player;started=true;paused=false;won=false;gameOver=false;p.hp=p.maxHp;p.energy=100;p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.ground=false;p.inv=1.8;p.attack=0;p.dash=0;clearInputState();enemyProjectiles.length=0;camera=Math.max(0,Math.min(worldW-W,p.x-W*.38));gameOverPanel.style.display='none'}
 document.getElementById('respawn').onclick=respawnAtCheckpoint;
 document.getElementById('attune').addEventListener('pointerdown',e=>{e.preventDefault();touchKeys.e=true});document.getElementById('attune').addEventListener('pointerup',()=>touchKeys.e=false);document.getElementById('attune').addEventListener('pointercancel',()=>touchKeys.e=false);
@@ -87,7 +89,7 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
  if(p.dash>0){p.dash-=dt;p.vx=p.face*650}else p.vx+=(ax*430-p.vx)*Math.min(1,dt*12);
  p.vy+=1450*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(20,Math.min(worldW-50,p.x));
  for(const q of platforms){if(p.vy>=0&&p.x+p.w>q.x&&p.x<q.x+q.w&&p.y+p.h>=q.y&&p.y+p.h-q.y<Math.max(35,p.vy*dt+25)){p.y=q.y-p.h;p.vy=0;p.ground=true}}
- if(p.y>H+250){p.hp--;if(p.hp<=0)showGameOver();else{p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.inv=1.5;showToast('THE SHRINE GUIDES YOU BACK · VITALITY LOST')}}
+ if(p.y>H+250){damagePlayer();if(!gameOver){p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.inv=1.5;showToast('THE SHRINE GUIDES YOU BACK · VITALITY LOST')}}
  p.inv=Math.max(0,p.inv-dt);p.attack=Math.max(0,p.attack-dt);p.energy=Math.min(100,p.energy+18*dt);
  // Checkpoints are saved only by attuning at the shrine.
  for(const s of ancientCoins)if(!s.g&&Math.abs(p.x-s.x)<35&&Math.abs(p.y-s.y)<55){s.g=1;coins++}
@@ -98,11 +100,11 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
    else if(e.type==='brute'&&Math.abs(dist)<180)e.vx=dist>0?18:-18;
    else if(e.type==='swordsman'&&Math.abs(dist)<150)e.vx=dist>0?28:-28;
    e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;
-   if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.hp--;p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;if(p.hp<=0)showGameOver()}}
-  for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.hp--;p.inv=1.2;p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;if(p.hp<=0)showGameOver();enemyProjectiles.splice(i,1)}}
+   if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;damagePlayer()}}
+  for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.inv=1.2;p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;damagePlayer();enemyProjectiles.splice(i,1)}}
  for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
  if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
- document.getElementById('hearts').innerHTML=Array.from({length:p.maxHp},(_,i)=>'<span class="heart'+(i>=p.hp?' empty':'')+'">♥</span>').join('');document.getElementById('coinCount').textContent=coins;document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('mpValue').textContent=Math.round(p.energy);document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(shrineHint|| (p.x>2230?'Cross the ruined keep':'Find the lost crown'));
+ renderHearts();document.getElementById('coinCount').textContent=coins;document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('mpValue').textContent=Math.round(p.energy);document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(shrineHint|| (p.x>2230?'Cross the ruined keep':'Find the lost crown'));
 }
 function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill()}
 function draw(){ctx.save();ctx.clearRect(0,0,W,H);const sy=H/720,scale=Math.max(.78,Math.min(1.15,W/1100));
