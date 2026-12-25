@@ -27,18 +27,18 @@ h1{font-size:clamp(42px,8vw,84px);line-height:.82;margin:0;color:#f3ebcf;text-tr
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR=1,started=false,paused=false;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
 const keys={},touchKeys={};addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():e.key]=true;if(e.key===' '||e.key==='ArrowUp'){keys.w=true;jumpQueued=true}if(e.key==='ArrowLeft')keys.a=true;if(e.key==='ArrowRight')keys.d=true;if(e.key==='Escape')paused=!paused});addEventListener('keyup',e=>{keys[e.key.toLower?e.key.toLower():e.key]=false;if(e.key===' '||e.key==='ArrowUp')keys.w=false;if(e.key==='ArrowLeft')keys.a=false;if(e.key==='ArrowRight')keys.d=false});
-document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;if(k==='w')jumpQueued=true;if(k==='j')keys.j=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{touchKeys[k]=false;if(k==='j')keys.j=false});b.addEventListener('pointercancel',()=>{touchKeys[k]=false;if(k==='j')keys.j=false})});
+document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;if(k==='w'){jumpQueued=true;if(player.ground){player.vy=-620;player.ground=false}}if(k==='j')keys.j=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{touchKeys[k]=false;if(k==='j')keys.j=false});b.addEventListener('pointercancel',()=>{touchKeys[k]=false;if(k==='j')keys.j=false})});
 function down(k){return keys[k]||touchKeys[k]}
-function pressed(k){const v=down(k);return v&&!jumpPressed && k==='w'}document.getElementById('play').onclick=()=>{started=true;document.getElementById('title').classList.add('hidden')};
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('title').classList.add('hidden')};
 let time=0,camera=0,shake=0,won=false,jumpLatch=false,jumpQueued=false;
 const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120};
 const platforms=[{x:0,y:620,w:650,h:200},{x:720,y:620,w:430,h:200},{x:1210,y:620,w:520,h:200},{x:1810,y:620,w:460,h:200},{x:2380,y:620,w:380,h:200},{x:2870,y:620,w:520,h:200},{x:3500,y:620,w:700,h:200},{x:400,y:490,w:150,h:22},{x:940,y:430,w:150,h:22},{x:1350,y:470,w:180,h:22},{x:1660,y:390,w:180,h:22},{x:2050,y:490,w:150,h:22},{x:2550,y:450,w:160,h:22},{x:3070,y:480,w:170,h:22},{x:3290,y:390,w:170,h:22},{x:3690,y:480,w:160,h:22}];
 let enemies=[{x:820,y:570,w:42,h:42,hp:2,alive:true,vx:35},{x:1350,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:1950,y:580,w:42,h:42,hp:2,alive:true,vx:35},{x:2630,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:3100,y:580,w:42,h:42,hp:3,alive:true,vx:35},{x:3820,y:580,w:42,h:42,hp:3,alive:true,vx:-35}];
 const shards=[{x:460,y:450,g:0},{x:990,y:390,g:0},{x:1730,y:350,g:0},{x:2590,y:410,g:0},{x:3350,y:350,g:0},{x:3730,y:440,g:0}];let crownTaken=false;
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function update(dt){if(!started||paused||won)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);p.ground=false;
+function update(dt){if(!started||paused||won)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);
  let ax=(down('d')?1:0)-(down('a')?1:0);if(ax)p.face=ax;if(down('j')&&p.attack<=0){p.attack=.28;for(const e of enemies){if(e.alive&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<65&&e.x-p.x*p.face>-15){e.hp--;shake=5;if(e.hp<=0)e.alive=false}}}
- if((jumpQueued||down('w'))&&!jumpLatch&&p.ground){p.vy=-620;p.ground=false}
+ if(jumpQueued&&p.ground){p.vy=-620;p.ground=false}
 jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0){p.dash=.18;p.energy-=35;p.vx=p.face*650;shake=3}
  if(p.dash>0){p.dash-=dt;p.vx=p.face*650}else p.vx+=(ax*430-p.vx)*Math.min(1,dt*12);
  p.vy+=1450*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(20,Math.min(worldW-50,p.x));
