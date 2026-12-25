@@ -33,11 +33,12 @@ document.getElementById('play').onclick=()=>{started=true;document.getElementByI
 let time=0,camera=0,shake=0,won=false,jumpLatch=false,jumpQueued=false;
 const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120};
 const platforms=[{x:0,y:620,w:650,h:200},{x:720,y:620,w:430,h:200},{x:1210,y:620,w:520,h:200},{x:1810,y:620,w:460,h:200},{x:2380,y:620,w:380,h:200},{x:2870,y:620,w:520,h:200},{x:3500,y:620,w:700,h:200},{x:400,y:490,w:150,h:22},{x:940,y:430,w:150,h:22},{x:1350,y:470,w:180,h:22},{x:1660,y:390,w:180,h:22},{x:2050,y:490,w:150,h:22},{x:2550,y:450,w:160,h:22},{x:3070,y:480,w:170,h:22},{x:3290,y:390,w:170,h:22},{x:3690,y:480,w:160,h:22}];
-let enemies=[{x:820,y:570,w:42,h:42,hp:2,alive:true,vx:35},{x:1350,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:1950,y:580,w:42,h:42,hp:2,alive:true,vx:35},{x:2630,y:580,w:42,h:42,hp:2,alive:true,vx:-35},{x:3100,y:580,w:42,h:42,hp:3,alive:true,vx:35},{x:3820,y:580,w:42,h:42,hp:3,alive:true,vx:-35}];
+let enemies=[{x:820,y:570,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:35},{x:1350,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:-35},{x:1950,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:35},{x:2630,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:-35},{x:3100,y:580,w:42,h:42,hp:3,alive:true,dying:false,death:0,vx:35},{x:3820,y:580,w:42,h:42,hp:3,alive:true,dying:false,death:0,vx:-35}];
+let deathEffects=[];
 const shards=[{x:460,y:450,g:0},{x:990,y:390,g:0},{x:1730,y:350,g:0},{x:2590,y:410,g:0},{x:3350,y:350,g:0},{x:3730,y:440,g:0}];let crownTaken=false;
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function update(dt){if(!started||paused||won)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);
- let ax=(down('d')?1:0)-(down('a')?1:0);if(ax)p.face=ax;if(down('j')&&p.attack<=0){p.attack=.28;for(const e of enemies){if(e.alive&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<65&&e.x-p.x*p.face>-15){e.hp--;shake=5;if(e.hp<=0)e.alive=false}}}
+ let ax=(down('d')?1:0)-(down('a')?1:0);if(ax)p.face=ax;if(down('j')&&p.attack<=0){p.attack=.28;for(const e of enemies){if(e.alive&&!e.dying&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<65&&e.x-p.x*p.face>-15){e.hp--;shake=5;if(e.hp<=0){e.dying=true;e.death=.72;e.vx*=.15;for(let i=0;i<13;i++){let a=i/13*Math.PI*2+Math.random()*0.35;deathEffects.push({x:e.x+21,y:e.y+18,vx:Math.cos(a)*(55+Math.random()*125),vy:Math.sin(a)*85-55,life:.5+Math.random*.45,size:2+Math.random()*3,rot:Math.random()*6})}}}}}
  if(jumpQueued&&p.ground){p.vy=-620;p.ground=false}
 jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0){p.dash=.18;p.energy-=35;p.vx=p.face*650;shake=3}
  if(p.dash>0){p.dash-=dt;p.vx=p.face*650}else p.vx+=(ax*430-p.vx)*Math.min(1,dt*12);
@@ -47,7 +48,8 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
  p.inv=Math.max(0,p.inv-dt);p.attack=Math.max(0,p.attack-dt);p.energy=Math.min(100,p.energy+18*dt);
  if(p.x>2230)p.checkpointX=2260;
  for(const s of shards)if(!s.g&&Math.abs(p.x-s.x)<35&&Math.abs(p.y-s.y)<55)s.g=1;
- for(const e of enemies){if(!e.alive)continue;e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.hp--;p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;if(p.hp<=0){p.hp=3;p.x=p.checkpointX;p.y=300}}}
+ for(const e of enemies){if(!e.alive)continue;if(e.dying){e.death-=dt;if(e.death<=0)e.alive=false;continue}e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;if(rects(p,e)&&p.inv<=0&&p.dash<=0){p.hp--;p.inv=1.2;p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8;if(p.hp<=0){p.hp=3;p.x=p.checkpointX;p.y=300}}}
+ for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
  if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
  document.getElementById('hearts').textContent='♥ '.repeat(p.hp).trim();document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(p.x>2230?'Cross the ruined keep':'Find the lost crown');
 }
@@ -92,13 +94,16 @@ ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=24;ctx.fillStyle='#25
 ctx.fillStyle='#a84e58';ctx.fillRect(2200,420,8,200);ctx.beginPath();ctx.moveTo(2208,430);ctx.lineTo(2260,450);ctx.lineTo(2208,470);ctx.fill();ctx.fillStyle='#d4b66a';ctx.fillRect(2200,410,8,8);
  // shards
 for(const s of shards){if(s.g)continue;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(time*1.5);ctx.fillStyle='#9edbd0';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(9,0);ctx.lineTo(0,14);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore();}
+ // enemy death fragments
+ for(const d of deathEffects){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.rot);ctx.globalAlpha=Math.min(1,d.life*3);ctx.fillStyle=d.size>3?'#77758a':'#b9c8b6';ctx.fillRect(-d.size*.5,-d.size*.5,d.size,d.size*.7);ctx.restore()}ctx.globalAlpha=1;
  // enemies — detailed hollow knights with preserved 42×42 collision boxes
  for(const e of enemies){if(!e.alive)continue;
   const cx=e.x+21,cy=e.y+21,phase=time*2.15+e.x*.013;
   const breathe=Math.sin(phase)*1.7,idle=Math.sin(time*1.7+e.x*.021)*.8;
   const moving=Math.abs(e.vx)>0,face=e.vx>=0?1:-1;
   const walk=Math.sin(time*9+e.x*.04)*(moving?.035:0);
-  ctx.save();ctx.translate(cx,cy);if(face<0)ctx.scale(-1,1);ctx.rotate(walk);
+  ctx.save();ctx.translate(cx,cy);if(face<0)ctx.scale(-1,1);
+  if(e.dying){const t=1-e.death/.72,k=1-Math.pow(1-Math.min(1,t),3);ctx.translate(k*(face*-4),k*k*13);ctx.rotate((face<0?-1:1)*k*.72);ctx.globalAlpha=Math.max(0,Math.min(1,e.death*2.2))}else ctx.rotate(walk);
   ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(0,21,24-breathe*.3,6,0,0,7);ctx.fill();
   // ragged shadow cape
   ctx.fillStyle='#17182a';ctx.beginPath();ctx.moveTo(-12,-5-breathe*.2);ctx.quadraticCurveTo(-25,6,-20,22+idle);ctx.lineTo(-11,18);ctx.lineTo(-6,24);ctx.lineTo(3,17);ctx.lineTo(10,23);ctx.lineTo(14,5);ctx.closePath();ctx.fill();ctx.strokeStyle='#34324a';ctx.lineWidth=1.5;ctx.stroke();
@@ -131,13 +136,15 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  if(p.inv>0&&Math.floor(p.inv*12)%2)return;
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);
  const gait=p.ground?Math.sin(time*11)*Math.min(1,Math.abs(p.vx)/180):0;
+ const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(time*1.7))*0.5;
+ const breath=breathBase*(1.15+exert*.9),chestX=breath*.75,chestY=breath*.42;
  ctx.rotate(p.ground?gait*.025:0);
  // crimson cape
  ctx.fillStyle='#76283a';ctx.beginPath();ctx.moveTo(-9,-12);ctx.quadraticCurveTo(-29,3+gait*4,-22,34);ctx.quadraticCurveTo(-12,29,-2,26);ctx.lineTo(3,-7);ctx.closePath();ctx.fill();ctx.strokeStyle='#a34d5b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-7);ctx.quadraticCurveTo(-22,8,-17,27);ctx.stroke();
  // shield
  ctx.save();ctx.translate(-20,6);ctx.fillStyle='#4a1624';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(12,-8);ctx.lineTo(10,11);ctx.lineTo(0,18);ctx.lineTo(-10,11);ctx.lineTo(-12,-8);ctx.closePath();ctx.fill();ctx.strokeStyle='#c7ad68';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#e2ce8b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(0,13);ctx.moveTo(-7,2);ctx.lineTo(7,2);ctx.stroke();ctx.restore();
  // armored torso
- let armor=ctx.createLinearGradient(-16,-10,16,22);armor.addColorStop(0,'#edf0ed');armor.addColorStop(.28,'#9da7a8');armor.addColorStop(.58,'#cbd1cf');armor.addColorStop(.82,'#69757a');armor.addColorStop(1,'#38444a');ctx.fillStyle=armor;ctx.beginPath();ctx.moveTo(-15,-10);ctx.lineTo(-10,18);ctx.lineTo(0,24);ctx.lineTo(12,18);ctx.lineTo(16,-9);ctx.lineTo(8,-14);ctx.lineTo(-8,-14);ctx.closePath();ctx.fill();ctx.strokeStyle='#445159';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#536067';ctx.fillRect(-2,-10,4,31);ctx.fillStyle='#d0aa55';ctx.fillRect(-10,-5,6,4);ctx.fillRect(4,-5,6,4);
+ let armor=ctx.createLinearGradient(-16,-10,16,22);armor.addColorStop(0,'#edf0ed');armor.addColorStop(.28,'#9da7a8');armor.addColorStop(.58,'#cbd1cf');armor.addColorStop(.82,'#69757a');armor.addColorStop(1,'#38444a');ctx.fillStyle=armor;ctx.save();ctx.translate(0,-chestY*.35);ctx.scale(1+chestX*.018,1+chestY*.015);ctx.beginPath();ctx.moveTo(-15,-10);ctx.lineTo(-10,18);ctx.lineTo(0,24);ctx.lineTo(12,18);ctx.lineTo(16,-9);ctx.lineTo(8,-14);ctx.lineTo(-8,-14);ctx.closePath();ctx.fill();ctx.restore();ctx.strokeStyle='#445159';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#536067';ctx.fillRect(-2,-10,4,31);ctx.fillStyle='#d0aa55';ctx.fillRect(-10,-5,6,4);ctx.fillRect(4,-5,6,4);
  // belt, skirt plates and legs
  ctx.fillStyle='#302921';ctx.fillRect(-16,16,32,7);ctx.fillStyle='#bd9b50';ctx.fillRect(-4,16,8,9);ctx.fillStyle='#747f83';ctx.beginPath();ctx.moveTo(-13,20);ctx.lineTo(-5,20);ctx.lineTo(-7,31);ctx.lineTo(-16,31);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(5,20);ctx.lineTo(13,20);ctx.lineTo(16,31);ctx.lineTo(7,31);ctx.closePath();ctx.fill();ctx.fillStyle='#59666b';ctx.beginPath();ctx.moveTo(-10,29);ctx.lineTo(-4,29);ctx.lineTo(-7,43);ctx.lineTo(-15,43);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(4,29);ctx.lineTo(10,29);ctx.lineTo(14,43);ctx.lineTo(6,43);ctx.closePath();ctx.fill();ctx.fillStyle='#31383b';ctx.fillRect(-17,40,12,6);ctx.fillRect(6,40,12,6);
  // sword arm
