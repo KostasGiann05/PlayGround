@@ -30,7 +30,7 @@ const keys={},touchKeys={};addEventListener('keydown',e=>{keys[e.key.toLower?e.k
 document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;if(k==='w'){jumpQueued=true;if(player.ground){player.vy=-620;player.ground=false}}if(k==='j')keys.j=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{touchKeys[k]=false;if(k==='j')keys.j=false});b.addEventListener('pointercancel',()=>{touchKeys[k]=false;if(k==='j')keys.j=false})});
 function down(k){return keys[k]||touchKeys[k]}
 document.getElementById('play').onclick=()=>{started=true;document.getElementById('title').classList.add('hidden')};
-let time=0,camera=0,shake=0,won=false,jumpLatch=false,jumpQueued=false;
+let time=0,visualTime=0,camera=0,shake=0,won=false,jumpLatch=false,jumpQueued=false;
 const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120};
 const platforms=[{x:0,y:620,w:650,h:200},{x:720,y:620,w:430,h:200},{x:1210,y:620,w:520,h:200},{x:1810,y:620,w:460,h:200},{x:2380,y:620,w:380,h:200},{x:2870,y:620,w:520,h:200},{x:3500,y:620,w:700,h:200},{x:400,y:490,w:150,h:22},{x:940,y:430,w:150,h:22},{x:1350,y:470,w:180,h:22},{x:1660,y:390,w:180,h:22},{x:2050,y:490,w:150,h:22},{x:2550,y:450,w:160,h:22},{x:3070,y:480,w:170,h:22},{x:3290,y:390,w:170,h:22},{x:3690,y:480,w:160,h:22}];
 let enemies=[{x:820,y:570,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:35},{x:1350,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:-35},{x:1950,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:35},{x:2630,y:580,w:42,h:42,hp:2,alive:true,dying:false,death:0,vx:-35},{x:3100,y:580,w:42,h:42,hp:3,alive:true,dying:false,death:0,vx:35},{x:3820,y:580,w:42,h:42,hp:3,alive:true,dying:false,death:0,vx:-35}];
@@ -136,9 +136,9 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  if(p.inv>0&&Math.floor(p.inv*12)%2)return;
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);
  const gait=p.ground?Math.sin(time*11)*Math.min(1,Math.abs(p.vx)/180):0;
- const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(time*1.7))*0.5;
+ const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(visualTime*1.7))*0.5;
  const breath=breathBase*(1.5+exert*.6),chestX=breath*1.5,chestY=breath*1.1;
- ctx.rotate(p.ground?gait*.025:0);
+ ctx.translate(0,-breath*1.2);ctx.scale(1+breath*.018,1+breath*.025);ctx.rotate(p.ground?gait*.025:0);
  // crimson cape
  ctx.fillStyle='#76283a';ctx.beginPath();ctx.moveTo(-9,-12);ctx.quadraticCurveTo(-29,3+gait*4,-22,34);ctx.quadraticCurveTo(-12,29,-2,26);ctx.lineTo(3,-7);ctx.closePath();ctx.fill();ctx.strokeStyle='#a34d5b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-7);ctx.quadraticCurveTo(-22,8,-17,27);ctx.stroke();
  // shield
@@ -162,5 +162,5 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
 if(!crownTaken){ctx.fillStyle='#e5c26c';ctx.beginPath();ctx.moveTo(4050,220);ctx.lineTo(4060,195);ctx.lineTo(4075,215);ctx.lineTo(4090,195);ctx.lineTo(4100,220);ctx.lineTo(4100,235);ctx.lineTo(4050,235);ctx.fill()}
  ctx.restore();let vignette=ctx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.18,W/2,H*.48,Math.max(W,H)*.72);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,8,13,.52)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);if(won){ctx.fillStyle='rgba(12,15,32,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f2e7c3';ctx.textAlign='center';ctx.font='700 48px Georgia';ctx.fillText('DAWN RESTORED',W/2,H/2-20);ctx.font='16px Georgia';ctx.fillStyle='#cbbd9d';ctx.fillText('The kingdom is yours once more.',W/2,H/2+25);ctx.fillStyle='#a5cfbd';ctx.fillText('Press R to reclaim the throne',W/2,H/2+58)}
 }
-let last=performance.now();addEventListener('keydown',e=>{if(won&&e.key.toLower()=='r')location.reload()});function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=performance.now();addEventListener('keydown',e=>{if(won&&e.key.toLower()=='r')location.reload()});function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;visualTime+=dt;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script></body></html>
