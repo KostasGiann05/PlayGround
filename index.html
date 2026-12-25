@@ -29,7 +29,7 @@ h1{font-size:clamp(42px,8vw,84px);line-height:.82;margin:0;color:#f3ebcf;text-tr
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR=1,started=false,paused=false;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
 const keys={},touchKeys={};addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===' '||k==='ArrowUp'){keys.w=true;jumpQueued=true}else keys[k]=true;if(k==='ArrowLeft')keys.a=true;if(k==='ArrowRight')keys.d=true;if(k==='Escape'&&!gameOver)paused=!paused});addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===' '||k==='ArrowUp')keys.w=false;else keys[k]=false;if(k==='ArrowLeft')keys.a=false;if(k==='ArrowRight')keys.d=false});
-document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;if(k==='w'){jumpQueued=true;if(player.ground){player.vy=-620;player.ground=false}}if(k==='j')keys.j=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{touchKeys[k]=false;if(k==='j')keys.j=false});b.addEventListener('pointercancel',()=>{touchKeys[k]=false;if(k==='j')keys.j=false})});
+document.querySelectorAll('.tc').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touchKeys[k]=true;if(k==='w')jumpQueued=true;if(k==='j')keys.j=true;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{touchKeys[k]=false;if(k==='j')keys.j=false});b.addEventListener('pointercancel',()=>{touchKeys[k]=false;if(k==='j')keys.j=false})});
 function down(k){return keys[k]||touchKeys[k]}
 document.getElementById('play').onclick=()=>{started=true;document.getElementById('title').classList.add('hidden')};
 const gameOverPanel=document.getElementById('gameover'),checkpointToast=document.getElementById('checkpointToast');
@@ -37,12 +37,12 @@ function showToast(message){checkpointToast.textContent=message;checkpointToast.
 function clearInputState(){for(const k in keys)keys[k]=false;for(const k in touchKeys)touchKeys[k]=false;jumpQueued=false;jumpLatch=false}
 function renderHearts(){const hp=Math.max(0,Math.min(player.maxHp,player.hp));document.getElementById('hearts').innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="heart'+(i>=hp?' empty':'')+'">♥</span>').join('')}
 function showGameOver(){if(player.hp>0)return;if(gameOver&&gameOverPanel.style.display==='grid')return;gameOver=true;player.hp=0;renderHearts();player.vx=player.vy=0;player.attack=0;player.dash=0;clearInputState();document.getElementById('respawnName').textContent=checkpoint.name;gameOverPanel.style.display='grid'}
-function damagePlayer(){if(gameOver||player.inv>0)return false;const hp=Math.max(0,Math.floor(Number(player.hp)||0));if(hp===0){showGameOver();return false}player.hp=hp-1;player.inv=1.5;renderHearts();if(player.hp===0)showGameOver();else gameOverPanel.style.display='none';return true}
+function damagePlayer(){if(gameOver||player.inv>0)return false;const hp=Math.max(0,Math.floor(Number(player.hp)||0));if(hp===0){showGameOver();return false}player.hp=hp-1;player.inv=1.5;emitParticles(player.x+player.w/2,player.y+player.h/2,12,'#e87978','spark',125);renderHearts();if(player.hp===0)showGameOver();else gameOverPanel.style.display='none';return true}
 function respawnAtCheckpoint(){const p=player;started=true;paused=false;won=false;gameOver=false;p.hp=p.maxHp;p.energy=100;p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.ground=false;p.inv=1.8;p.attack=0;p.dash=0;clearInputState();enemyProjectiles.length=0;camera=Math.max(0,Math.min(worldW-W,p.x-W*.38));renderHearts();gameOverPanel.style.display='none'}
 document.getElementById('respawn').onclick=respawnAtCheckpoint;
 document.getElementById('attune').addEventListener('pointerdown',e=>{e.preventDefault();touchKeys.e=true});document.getElementById('attune').addEventListener('pointerup',()=>touchKeys.e=false);document.getElementById('attune').addEventListener('pointercancel',()=>touchKeys.e=false);
 let time=0,visualTime=0,camera=0,shake=0,won=false,gameOver=false,jumpLatch=false,jumpQueued=false,toastTimer=0,shrineHint='';
-const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,maxHp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120};
+const worldW=4200,ground=H-100;const player={x:120,y:300,vx:0,vy:0,w:30,h:48,face:1,ground:false,hp:3,maxHp:3,inv:0,attack:0,dash:0,energy:100,checkpointX:120,land:0,dustTimer:0};
 let checkpoint={x:120,y:300,name:'Hearthward Shrine'};const shrineX=2220;
 const platforms=[{x:0,y:620,w:650,h:200},{x:720,y:620,w:430,h:200},{x:1210,y:620,w:520,h:200},{x:1810,y:620,w:460,h:200},{x:2380,y:620,w:380,h:200},{x:2870,y:620,w:520,h:200},{x:3500,y:620,w:700,h:200},{x:400,y:490,w:150,h:22},{x:940,y:430,w:150,h:22},{x:1350,y:470,w:180,h:22},{x:1660,y:390,w:180,h:22},{x:2050,y:490,w:150,h:22},{x:2550,y:450,w:160,h:22},{x:3070,y:480,w:170,h:22},{x:3290,y:390,w:170,h:22},{x:3690,y:480,w:160,h:22}];
 const enemyTypes=['swordsman','archer','brute','skirmisher'];
@@ -61,10 +61,12 @@ let enemies=[
  {x:3820,y:578,w:42,h:42,hp:1,alive:true,dying:false,death:0,vx:-52,type:'skirmisher',cooldown:.65}
 ];
 let enemyProjectiles=[];
-let deathEffects=[],pickups=[],coins=0;
+let deathEffects=[],dustEffects=[],pickups=[],coins=0;
 const ancientCoins=[{x:460,y:450,g:0},{x:990,y:390,g:0},{x:1730,y:350,g:0},{x:2590,y:410,g:0},{x:3350,y:350,g:0},{x:3730,y:440,g:0}];let crownTaken=false;
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=player;let baseY=Math.max(H*0.72,620);
+function emitParticles(x,y,count,color,kind='spark',speed=95){for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.8);dustEffects.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(kind==='dust'?20:0),life:.28+Math.random()*.32,maxLife:.6,size:kind==='dust'?2+Math.random()*5:1.5+Math.random()*3,color,kind,rot:Math.random()*6})}}
+function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=player,wasGrounded=p.ground;let baseY=Math.max(H*0.72,620);
+ p.land=Math.max(0,p.land-dt);p.dustTimer-=dt;
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)checkpointToast.classList.remove('show')}
  const nearShrine=Math.abs((p.x+p.w/2)-shrineX)<88&&Math.abs((p.y+p.h)-620)<90;document.getElementById('attune').style.opacity=nearShrine?'1':'.45';
  if(nearShrine&&down('e')&&checkpoint.name!=='Moonwell Shrine'){checkpoint={x:shrineX-25,y:572,name:'Moonwell Shrine'};p.checkpointX=checkpoint.x;showToast('MOONWELL SHRINE ATTUNED · CHECKPOINT SAVED')}
@@ -73,7 +75,7 @@ function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=p
    p.attack=.28;
    for(const e of enemies){
     if(e.alive&&!e.dying&&Math.abs((e.x+e.w*.5)-(p.x+p.w*.5))<108&&Math.abs((e.y+e.h*.5)-(p.y+p.h*.5))<72&&(p.face>0?(e.x+e.w*.5)-(p.x+p.w*.5)>=-18:(e.x+e.w*.5)-(p.x+p.w*.5)<=18)){
-     e.hp--;shake=5;
+     e.hp--;shake=5;emitParticles(e.x+e.w/2,e.y+e.h/2,7,'#f3d17a','spark',90);
      if(e.hp<=0){
       e.dying=true;e.death=.72;e.vx*=.15;
       for(let i=0;i<13;i++){let a=i/13*Math.PI*2+Math.random()*.35;deathEffects.push({x:e.x+21,y:e.y+18,vx:Math.cos(a)*(55+Math.random()*125),vy:Math.sin(a)*85-55,life:.5+Math.random()*.45,size:2+Math.random()*3,rot:Math.random()*6})}
@@ -84,11 +86,14 @@ function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=p
     }
    }
   }
- if(jumpQueued&&p.ground){p.vy=-620;p.ground=false}
-jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0){p.dash=.18;p.energy-=35;p.vx=p.face*650;shake=3}
+ if(jumpQueued&&p.ground){p.vy=-620;p.ground=false;p.land=0;emitParticles(p.x+p.w/2,p.y+p.h,7,'#a5a18a','dust',55)}
+jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0){p.dash=.18;p.energy-=35;p.vx=p.face*650;shake=3;emitParticles(p.x+p.w/2,p.y+p.h/2,9,'#b9eee0','spark',115)}
  if(p.dash>0){p.dash-=dt;p.vx=p.face*650}else p.vx+=(ax*430-p.vx)*Math.min(1,dt*12);
  p.vy+=1450*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(20,Math.min(worldW-50,p.x));
  for(const q of platforms){if(p.vy>=0&&p.x+p.w>q.x&&p.x<q.x+q.w&&p.y+p.h>=q.y&&p.y+p.h-q.y<Math.max(35,p.vy*dt+25)){p.y=q.y-p.h;p.vy=0;p.ground=true}}
+  if(!wasGrounded&&p.ground){p.land=.22;emitParticles(p.x+p.w/2,p.y+p.h,10,'#aaa68d','dust',80)}
+  if(p.ground&&Math.abs(p.vx)>150&&p.dustTimer<=0){p.dustTimer=.12;emitParticles(p.x+(p.face<0?p.w:0),p.y+p.h-2,2,'#9b9b80','dust',28)}
+  if(p.dash>0)emitParticles(p.x+(p.face<0?p.w:0),p.y+p.h*.58,2,'#b9eee0','spark',35);
  if(p.y>H+250){damagePlayer();if(!gameOver){p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.inv=1.5;showToast('THE SHRINE GUIDES YOU BACK · VITALITY LOST')}}
  p.inv=Math.max(0,p.inv-dt);p.attack=Math.max(0,p.attack-dt);p.energy=Math.min(100,p.energy+18*dt);
  // Checkpoints are saved only by attuning at the shrine.
@@ -102,7 +107,8 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=35&&p.dash<=0
    e.x+=e.vx*dt;if(e.x<Math.floor(e.x/400)*400||e.x>Math.floor(e.x/400)*400+380)e.vx*= -1;
    const touchingPlayer=rects(p,e);if(touchingPlayer&&!e.touchingPlayer){e.touchingPlayer=true;if(p.inv<=0&&p.dash<=0&&damagePlayer()){p.vx=(p.x<e.x?-330:330);p.vy=-280;shake=8}}else if(!touchingPlayer)e.touchingPlayer=false}
   for(let i=enemyProjectiles.length-1;i>=0;i--){const a=enemyProjectiles[i];a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot=Math.atan2(a.vy,a.vx);if(a.life<=0||a.x<0||a.x>worldW||a.y>H+100){enemyProjectiles.splice(i,1);continue}if(a.x>p.x&&a.x<p.x+p.w&&a.y>p.y&&a.y<p.y+p.h&&p.inv<=0&&p.dash<=0){p.vx=a.vx>0?-260:260;p.vy=-220;shake=7;damagePlayer();enemyProjectiles.splice(i,1)}}
- for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
+ for(let i=dustEffects.length-1;i>=0;i--){const d=dustEffects[i];d.life-=dt;if(d.life<=0){dustEffects.splice(i,1);continue}d.vy+=(d.kind==='dust'?110:45)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(d.kind==='dust'?.91:.97,dt*60);d.rot+=dt*(d.kind==='dust'?2:8)}
+  for(let i=deathEffects.length-1;i>=0;i--){const d=deathEffects[i];d.life-=dt;if(d.life<=0){deathEffects.splice(i,1);continue}d.vy+=380*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.rot+=dt*8}
  if(p.x>4050&&!crownTaken){crownTaken=true;won=true}camera+=(p.x-W*.38-camera)*Math.min(1,dt*4);camera=Math.max(0,Math.min(worldW-W,camera));shake*=.88;
  renderHearts();document.getElementById('coinCount').textContent=coins;document.getElementById('energyFill').style.width=p.energy+'%';document.getElementById('mpValue').textContent=Math.round(p.energy);document.getElementById('quest').textContent=crownTaken?'The dawn is restored':(shrineHint|| (p.x>2230?'Cross the ruined keep':'Find the lost crown'));
 }
@@ -154,7 +160,9 @@ for(const s of ancientCoins){if(s.g)continue;ctx.save();ctx.translate(s.x,s.y+Ma
  // enemy death fragments
 
  for(const d of deathEffects){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.rot);ctx.globalAlpha=Math.min(1,d.life*3);ctx.fillStyle=d.size>3?'#77758a':'#b9c8b6';ctx.fillRect(-d.size*.5,-d.size*.5,d.size,d.size*.7);ctx.restore()}ctx.globalAlpha=1;
- // enemies — detailed hollow knights with preserved 42×42 collision boxes
+ // movement, damage, and dash particles
+  for(const d of dustEffects){const fade=Math.max(0,d.life/d.maxLife);ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.rot);ctx.globalAlpha=fade*(d.kind==='dust'?.48:.95);if(d.kind==='dust'){ctx.fillStyle=d.color;ctx.beginPath();ctx.ellipse(0,0,d.size*(1.4+fade),d.size*(.55+fade*.25),0,0,Math.PI*2);ctx.fill()}else{ctx.shadowColor=d.color;ctx.shadowBlur=8;ctx.fillStyle=d.color;ctx.beginPath();ctx.moveTo(0,-d.size*1.6);ctx.lineTo(d.size*.55,0);ctx.lineTo(0,d.size*1.6);ctx.lineTo(-d.size*.55,0);ctx.closePath();ctx.fill()}ctx.restore()}ctx.globalAlpha=1;
+  // enemies — detailed hollow knights with preserved 42×42 collision boxes
  for(const e of enemies){if(!e.alive)continue;
   const cx=e.x+21,cy=e.y+21,phase=time*2.15+e.x*.013;
   const breathe=Math.sin(phase)*1.7,idle=Math.sin(time*1.7+e.x*.021)*.8;
@@ -195,8 +203,8 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);
  const gait=p.ground?Math.sin(time*11)*Math.min(1,Math.abs(p.vx)/180):0;
  const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(visualTime*1.7))*0.5;
- const breath=breathBase*(1.5+exert*.6),chestX=breath*1.5,chestY=breath*1.1;
- ctx.translate(0,-breath*1.2);ctx.scale(1+breath*.018,1+breath*.025);ctx.rotate(p.ground?gait*.025:0);
+ const breath=breathBase*(1.5+exert*.6),chestX=breath*1.5,chestY=breath*1.1,impact=Math.max(0,p.land/.22);
+ ctx.translate(0,-breath*1.2+impact*2);ctx.scale((1+breath*.018)*(1+impact*.09),(1+breath*.025)*(1-impact*.16));ctx.rotate(p.ground?gait*.025:0);
  // crimson cape
  ctx.fillStyle='#76283a';ctx.beginPath();ctx.moveTo(-9,-12);ctx.quadraticCurveTo(-29,3+gait*4,-22,34);ctx.quadraticCurveTo(-12,29,-2,26);ctx.lineTo(3,-7);ctx.closePath();ctx.fill();ctx.strokeStyle='#a34d5b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-7);ctx.quadraticCurveTo(-22,8,-17,27);ctx.stroke();
  // shield
