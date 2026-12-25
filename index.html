@@ -80,7 +80,7 @@ function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=p
  if(nearShrine&&down('e')&&checkpoint.name!=='Moonwell Shrine'){checkpoint={x:shrineX-25,y:572,name:'Moonwell Shrine'};p.checkpointX=checkpoint.x;showToast('MOONWELL SHRINE ATTUNED · CHECKPOINT SAVED');sfx('checkpoint')}
  shrineHint=nearShrine?(checkpoint.name==='Moonwell Shrine'?'Moonwell Shrine · Attuned':'Press E to attune at the Moonwell Shrine'):'';
  let ax=(down('d')?1:0)-(down('a')?1:0);if(ax)p.face=ax;
- if(specialQueued){specialQueued=false;if(specialCharge>=100&&p.energy>=30){p.energy-=30;specialCharge=0;sfx('special');p.attack=.38;shake=12;specialEffects.push({x:p.x+p.w*.5,y:p.y+p.h,life:1.05,max:1.05});for(const e of enemies){if(e.alive&&!e.dying&&Math.abs((e.x+21)-p.x)<300&&Math.abs((e.y+21)-p.y)<220){e.hp-=99;emitParticles(e.x+21,e.y+21,18,'#aaf5dc','spark',180);if(e.hp<=0)defeatEnemy(e)}}enemyProjectiles.length=0}else if(specialCharge<100){showToast('SPECIAL NOT CHARGED · DEFEAT ENEMIES')}else{showToast('SPECIAL NEEDS 30 MP')}}
+ if(specialQueued){specialQueued=false;if(specialCharge>=100&&p.energy>=30){p.energy-=30;specialCharge=0;sfx('special');p.attack=.38;shake=12;const targets=[];for(const e of enemies){if(e.alive&&!e.dying&&Math.abs((e.x+21)-(p.x+p.w*.5))<900&&Math.abs((e.y+21)-(p.y+p.h*.5))<420)targets.push(e)}targets.sort((a,b)=>Math.abs((a.x+21)-(p.x+p.w*.5))-Math.abs((b.x+21)-(p.x+p.w*.5)));if(!targets.length){specialEffects.push({x:p.x+p.w*.5,y:p.y+p.h*.65,tx:p.x+p.w*.5+p.face*620,ty:p.y+p.h*.5,life:1.05,max:1.05,hit:false,kind:'fire'})}for(let i=0;i<targets.length;i++){const e=targets[i];specialEffects.push({x:p.x+p.w*.5+(i%3-1)*18,y:p.y+p.h*.35+(i%2)*12,tx:e.x+21,ty:e.y+21,life:1.05-i*.018,max:1.05-i*.018,hit:false,kind:'fire',target:e})}for(const e of enemies){if(e.alive&&!e.dying&&Math.abs((e.x+21)-p.x)<300&&Math.abs((e.y+21)-p.y)<220){e.hp-=99;emitParticles(e.x+21,e.y+21,18,'#aaf5dc','spark',180);if(e.hp<=0)defeatEnemy(e)}}enemyProjectiles.length=0}else if(specialCharge<100){showToast('SPECIAL NOT CHARGED · DEFEAT ENEMIES')}else{showToast('SPECIAL NEEDS 30 MP')}}
  if(down('j')&&p.attack<=0){
    p.attack=.28;sfx('swing');
    for(const e of enemies){
@@ -201,16 +201,15 @@ for(const s of ancientCoins){if(s.g)continue;ctx.save();ctx.translate(s.x,s.y+Ma
  }
  // foreground fireflies
 ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera*.35+Math.sin(time+i)*18)%worldW,fy=370+(i*73%180)+Math.sin(time*1.2+i)*8;ctx.globalAlpha=.35+Math.sin(time*2+i)*.25;ctx.beginPath();ctx.arc(fx,fy,1.5,0,7);ctx.fill()}ctx.globalAlpha=1;
-   // deployed magical fire burst
-  for(const e of specialEffects){const q=1-e.life/e.max,fade=Math.sin(Math.min(1,e.life/e.max)*Math.PI*.5),spread=28+q*178,groundFade=Math.max(0,1-q*.72);ctx.save();ctx.translate(e.x-camera,e.y);ctx.globalCompositeOperation='lighter';
-  // expanding rune circle beneath the player
-  ctx.save();ctx.rotate(time*1.8*(q<.55?1:-.35));ctx.globalAlpha=groundFade*.72;ctx.strokeStyle='#79f3c7';ctx.lineWidth=3*(1-q)+1;ctx.beginPath();ctx.ellipse(0,2,spread*.75,spread*.18,0,0,7);ctx.stroke();ctx.globalAlpha=groundFade*.38;ctx.strokeStyle='#baffdf';ctx.lineWidth=1.5;for(let i=0;i<12;i++){const a=i/12*7+time*.55,r0=spread*(.28+.08*Math.sin(i*2.1)),r1=spread*(.48+.12*Math.cos(i*1.7));ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0*.24);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1*.24);ctx.stroke()}ctx.restore();
-  // dark ember body rising in a twisted cone
-  for(let i=0;i<18;i++){const seed=i*12.9898,a=i/18*Math.PI*2+time*(1.1+i*.018),age=(q+i*.037)%1,h=8+age*150,r=(1-age)*(20+i%3*7)*(1+Math.sin(time*3+i)*.12);const x=Math.cos(a)*r*(.55+Math.sin(seed)*.25),y=-h*Math.sin(Math.min(1,age)*Math.PI*.5)-Math.sin(a*3+time*5+i)*5;ctx.globalAlpha=groundFade*(1-age)*(.58+.42*Math.sin(seed+q*8));ctx.shadowColor=i%3?'#ff6a22':'#8affca';ctx.shadowBlur=12;ctx.fillStyle=i%3?'#ef3d18':'#ffd85a';ctx.beginPath();ctx.moveTo(x,y-11);ctx.quadraticCurveTo(x+r*.42,y-3,x+r*.18,y+9);ctx.quadraticCurveTo(x-r*.12,y+4,x,y-11);ctx.fill()} 
-  // concentrated blue-white core flame
-  const core=Math.sin(q*Math.PI)*Math.max(0,fade);ctx.globalAlpha=groundFade*.9;ctx.shadowColor='#ff9d3d';ctx.shadowBlur=28;ctx.fillStyle='#fff1a1';ctx.beginPath();ctx.moveTo(0,-155*(.35+core*.65));ctx.quadraticCurveTo(28*(.7+core),-95,18*(.8+core),-18);ctx.quadraticCurveTo(7,-45,0,-8);ctx.quadraticCurveTo(-25,-48,-18*(.8+core),-18);ctx.quadraticCurveTo(-30*(.7+core),-95,0,-155*(.35+core*.65));ctx.fill();ctx.shadowBlur=0;
-  // white-gold crown of fire and upward sparks
-  ctx.fillStyle='rgba(255,244,170,.78)';ctx.beginPath();ctx.ellipse(0,-4,45*(.5+q*.5),10*(1-q*.25),0,0,7);ctx.fill();for(let i=0;i<24;i++){const a=i/24*7+time*.12,r=30+q*220+(i%5)*8,yy=-Math.pow(q,1.4)*r*.7+Math.sin(i*4+time*4)*8,x=Math.cos(a)*r*(.75+.18*Math.sin(i));ctx.globalAlpha=groundFade*(1-q)*(.45+Math.abs(Math.sin(i*2.4))*55/100);ctx.fillStyle=i%4?'#ffca58':'#f2fff4';ctx.beginPath();ctx.arc(x,yy,1.5+((i*7)%3),0,7);ctx.fill()}ctx.restore()}
+   // homing magical fire deployment
+  for(const e of specialEffects){const q=1-e.life/e.max,lifeInFlight=Math.min(1,q/.72),tx=e.target?e.target.x+21:e.tx,ty=e.target?e.target.y+21:e.ty,sx=e.x+(tx-e.x)*lifeInFlight,sy=e.y+(ty-e.y)*lifeInFlight;if(e.target&&e.target.alive&&!e.target.dying&&q>.68&&!e.hit){e.hit=true;e.target.hp-=99;emitParticles(tx,ty,28,'#ff7629','spark',220);if(e.target.hp<=0)defeatEnemy(e.target);shake=Math.max(shake,7)}ctx.save();ctx.translate(sx-camera,sy);ctx.globalCompositeOperation='lighter';
+  // bright traveling core
+  ctx.shadowColor='#ff7a24';ctx.shadowBlur=24;ctx.fillStyle='#ffb52e';ctx.beginPath();ctx.arc(0,0,12*(1-q*.25),0,7);ctx.fill();ctx.fillStyle='#fff4a6';ctx.beginPath();ctx.arc(0,0,6*(1-q*.15),0,7);ctx.fill();
+  // licking flame tail aimed back from the target
+  const dx=e.x-tx,dy=e.y-ty,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;ctx.rotate(Math.atan2(uy,ux));for(let i=0;i<9;i++){const back=i*9+q*16,w=16-i*.9,h=8+i%3*2;ctx.globalAlpha=(1-q*.35)*(1-i*.075);ctx.fillStyle=i%3?'#c83216':'#ff9d24';ctx.beginPath();ctx.moveTo(-back-w*.5,-h);ctx.quadraticCurveTo(-back-w,0,-back-w*.5,h);ctx.quadraticCurveTo(-back+w*.2,h*.35,-back-w*.5,-h);ctx.fill()}ctx.restore();
+  // impact bloom and scattered embers
+  if(e.hit){ctx.save();ctx.translate(tx-camera,ty);ctx.globalCompositeOperation='lighter';ctx.shadowColor='#ff7a24';ctx.shadowBlur=20;ctx.globalAlpha=Math.max(0,1-(q-.68)/.32);ctx.strokeStyle='#ffcf55';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+(q-.68)*130,0,7);ctx.stroke();for(let i=0;i<16;i++){const a=i/16*7+time*.7,r=12+(q-.68)*180;ctx.fillStyle=i%2?'#ff6a21':'#fff09a';ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,2+(i%3),0,7);ctx.fill()}ctx.restore()}
+  ctx.restore()}
  // player
  const p=player;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(p.x+p.w/2,p.y+p.h+5,29,8,0,0,7);ctx.fill();ctx.restore();
