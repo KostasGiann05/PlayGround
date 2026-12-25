@@ -201,10 +201,19 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(p.x+p.w/2,p.y+p.h+5,29,8,0,0,7);ctx.fill();ctx.restore();
  ctx.globalAlpha=p.inv>0&&Math.floor(p.inv*12)%2?.35:1;
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);if(p.face<0)ctx.scale(-1,1);
- const gait=p.ground?Math.sin(time*11)*Math.min(1,Math.abs(p.vx)/180):0;
+ const speed=Math.abs(p.vx);
+  const moving=p.ground&&speed>20;
+  const run=p.ground?Math.min(1,speed/430):0;
+  const walkCycle=time*(4.8+run*7.4);
+  const stride=moving?Math.sin(walkCycle):0;
+  const strideOpp=moving?-stride:0;
+  const footLift=moving?Math.max(0,stride)*(0.6+run*5):0;
+  const footLiftOpp=moving?Math.max(0,-stride)*(0.6+run*5):0;
+  const gait=moving?stride*(.018+.022*run):0;
+  const bob=moving?Math.abs(stride)*-1.1*run:0;
  const exert=1-Math.min(1,p.energy/100),breathBase=(1-Math.cos(visualTime*1.7))*0.5;
  const breath=breathBase*(1.5+exert*.6),chestX=breath*1.5,chestY=breath*1.1,impact=Math.max(0,p.land/.22);
- ctx.translate(0,-breath*1.2+impact*2);ctx.scale((1+breath*.018)*(1+impact*.09),(1+breath*.025)*(1-impact*.16));ctx.rotate(p.ground?gait*.025:0);
+ ctx.translate(0,-breath*1.2+impact*2+bob+(p.ground?0:p.vy<0?-2:2));ctx.scale((1+breath*.018)*(1+impact*.09),(1+breath*.025)*(1-impact*.16));ctx.rotate(p.ground?gait:p.dash>0?.12:p.vy>0?.08:-.06);
  // crimson cape
  ctx.fillStyle='#76283a';ctx.beginPath();ctx.moveTo(-9,-12);ctx.quadraticCurveTo(-29,3+gait*4,-22,34);ctx.quadraticCurveTo(-12,29,-2,26);ctx.lineTo(3,-7);ctx.closePath();ctx.fill();ctx.strokeStyle='#a34d5b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-7);ctx.quadraticCurveTo(-22,8,-17,27);ctx.stroke();
  // shield
@@ -212,7 +221,10 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  // armored torso
  let armor=ctx.createLinearGradient(-16,-10,16,22);armor.addColorStop(0,'#edf0ed');armor.addColorStop(.28,'#9da7a8');armor.addColorStop(.58,'#cbd1cf');armor.addColorStop(.82,'#69757a');armor.addColorStop(1,'#38444a');ctx.fillStyle=armor;ctx.save();ctx.translate(0,-chestY*.8);ctx.scale(1+chestX*.045,1+chestY*.04);ctx.beginPath();ctx.moveTo(-15,-10);ctx.lineTo(-10,18);ctx.lineTo(0,24);ctx.lineTo(12,18);ctx.lineTo(16,-9);ctx.lineTo(8,-14);ctx.lineTo(-8,-14);ctx.closePath();ctx.fill();ctx.strokeStyle='#445159';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#536067';ctx.fillRect(-2,-10,4,31);ctx.fillStyle='#d0aa55';ctx.fillRect(-10,-5,6,4);ctx.fillRect(4,-5,6,4);ctx.restore();
  // belt, skirt plates and legs
- ctx.fillStyle='#302921';ctx.fillRect(-16,16,32,7);ctx.fillStyle='#bd9b50';ctx.fillRect(-4,16,8,9);ctx.fillStyle='#747f83';ctx.beginPath();ctx.moveTo(-13,20);ctx.lineTo(-5,20);ctx.lineTo(-7,31);ctx.lineTo(-16,31);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(5,20);ctx.lineTo(13,20);ctx.lineTo(16,31);ctx.lineTo(7,31);ctx.closePath();ctx.fill();ctx.fillStyle='#59666b';ctx.beginPath();ctx.moveTo(-10,29);ctx.lineTo(-4,29);ctx.lineTo(-7,43);ctx.lineTo(-15,43);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(4,29);ctx.lineTo(10,29);ctx.lineTo(14,43);ctx.lineTo(6,43);ctx.closePath();ctx.fill();ctx.fillStyle='#31383b';ctx.fillRect(-17,40,12,6);ctx.fillRect(6,40,12,6);
+ ctx.fillStyle='#302921';ctx.fillRect(-16,16,32,7);ctx.fillStyle='#bd9b50';ctx.fillRect(-4,16,8,9);
+  const airPose=!p.ground;
+  ctx.save();ctx.translate(-9,19);ctx.rotate(airPose?(p.vy>0?.22:-.38):stride*(.22+.28*run));ctx.fillStyle='#747f83';ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(4,0);ctx.lineTo(2,12);ctx.lineTo(-7,12);ctx.closePath();ctx.fill();ctx.translate(strideOpp*2,-footLift);ctx.fillStyle='#59666b';ctx.beginPath();ctx.moveTo(-5,11);ctx.lineTo(2,11);ctx.lineTo(1,23);ctx.lineTo(-8,23);ctx.closePath();ctx.fill();ctx.fillStyle='#31383b';ctx.fillRect(-9,21,11,6);ctx.restore();
+  ctx.save();ctx.translate(9,19);ctx.rotate(airPose?(p.vy>0?.22:-.38):strideOpp*(.22+.28*run));ctx.fillStyle='#747f83';ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(4,0);ctx.lineTo(7,12);ctx.lineTo(-2,12);ctx.closePath();ctx.fill();ctx.translate(stride*2,-footLiftOpp);ctx.fillStyle='#59666b';ctx.beginPath();ctx.moveTo(-2,11);ctx.lineTo(5,11);ctx.lineTo(8,23);ctx.lineTo(-1,23);ctx.closePath();ctx.fill();ctx.fillStyle='#31383b';ctx.fillRect(-2,21,11,6);ctx.restore();
  // sword arm
  ctx.fillStyle='#aeb7b8';ctx.fillRect(12,-7,8,20);ctx.fillStyle='#414c51';ctx.fillRect(14,10,7,7);
  // closed knight helmet
