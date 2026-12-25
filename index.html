@@ -68,9 +68,25 @@ ctx.fillStyle='rgba(210,190,180,.08)';for(let i=0;i<7;i++){let x=(i*310-camera*.
  ctx.save();ctx.translate(-camera+(shake?(Math.random()-0.5)*shake:0),0);ctx.translate(0,H-720);ctx.scale(scale,scale);
  // foreground forest canopy
 ctx.save();ctx.translate(-camera*.75,0);ctx.fillStyle='#0b1a16';for(let x=-200;x<worldW+400;x+=170){ctx.fillRect(x+70,420,10,300);ctx.beginPath();ctx.arc(x+75,410,58,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+25,430,42,0,7);ctx.fill()}ctx.restore();
- // platform stone
-for(const q of platforms){ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=18;ctx.shadowOffsetY=10;ctx.fillStyle='#26372f';ctx.fillRect(q.x,q.y,q.w,q.h);ctx.restore();let grd=ctx.createLinearGradient(q.x,q.y,q.x,q.y+q.h);grd.addColorStop(0,'#64705c');grd.addColorStop(.08,'#38483b');grd.addColorStop(.55,'#26362f');grd.addColorStop(1,'#18251f');ctx.fillStyle=grd;ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle='#91a37b';ctx.fillRect(q.x,q.y,q.w,3);ctx.fillStyle='rgba(10,20,17,.5)';for(let x=q.x+20;x<q.x+q.w;x+=48){ctx.beginPath();ctx.moveTo(x,q.y+6);ctx.lineTo(x+34,q.y+6);ctx.lineTo(x+24,q.y+q.h);ctx.lineTo(x-4,q.y+q.h);ctx.closePath();ctx.fill()}ctx.fillStyle='rgba(148,170,123,.22)';for(let x=q.x+12;x<q.x+q.w;x+=32){ctx.beginPath();ctx.ellipse(x,q.y+2,9,3,-.2,0,7);ctx.fill()} }
- // castle gate / crown altar
+  // grounded stone platforms with moss, roots and volumetric lighting
+for(const q of platforms){
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.68)';ctx.shadowBlur=q.h>100?26:13;ctx.shadowOffsetY=q.h>100?18:8;
+ ctx.fillStyle='rgba(12,24,20,.95)';ctx.fillRect(q.x,q.y+8,q.w,q.h);ctx.restore();
+ let side=ctx.createLinearGradient(q.x,q.y,q.x+q.w,q.y+q.h);side.addColorStop(0,'#6d7965');side.addColorStop(.18,'#4a5a4b');side.addColorStop(.55,'#2c3b33');side.addColorStop(.82,'#1d2b25');side.addColorStop(1,'#131d19');
+ ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(q.x,q.y+2);ctx.lineTo(q.x+q.w*.04,q.y-3);ctx.lineTo(q.x+q.w*.12,q.y+2);ctx.lineTo(q.x+q.w*.19,q.y-2);ctx.lineTo(q.x+q.w*.31,q.y+3);ctx.lineTo(q.x+q.w*.46,q.y-2);ctx.lineTo(q.x+q.w*.59,q.y+2);ctx.lineTo(q.x+q.w*.74,q.y-3);ctx.lineTo(q.x+q.w*.87,q.y+2);ctx.lineTo(q.x+q.w,q.y-2);ctx.lineTo(q.x+q.w,q.y+q.h);ctx.lineTo(q.x,q.y+q.h);ctx.closePath();ctx.fill();
+ // rock strata and cracks
+ ctx.save();ctx.strokeStyle='rgba(11,18,16,.42)';ctx.lineWidth=2;for(let x=q.x+18;x<q.x+q.w;x+=54){ctx.beginPath();ctx.moveTo(x,q.y+12);ctx.lineTo(x+26,q.y+35);ctx.lineTo(x+17,q.y+58);ctx.lineTo(x+38,q.y+78);ctx.stroke()}ctx.restore();
+ ctx.fillStyle='rgba(184,203,146,.12)';ctx.fillRect(q.x+8,q.y+7,q.w-16,5);
+ // soft moss bed
+ let moss=ctx.createLinearGradient(q.x,q.y-5,q.x,q.y+24);moss.addColorStop(0,'#95a06f');moss.addColorStop(.28,'#687b50');moss.addColorStop(.55,'#3f573a');moss.addColorStop(1,'rgba(35,58,38,0)');ctx.fillStyle=moss;ctx.beginPath();ctx.moveTo(q.x,q.y+5);for(let x=q.x;x<=q.x+q.w;x+=12){ctx.lineTo(x,q.y+4-Math.abs(Math.sin(x*.19))*5)}ctx.lineTo(q.x+q.w,q.y+18);ctx.lineTo(q.x,q.y+18);ctx.closePath();ctx.fill();
+ // individual animated grass blades
+ ctx.lineWidth=1.2;for(let x=q.x+7;x<q.x+q.w;x+=10){let n=(Math.sin(x*12.31)+1)*.5,h=5+n*9;ctx.strokeStyle='#77915b';ctx.beginPath();ctx.moveTo(x,q.y+4);ctx.quadraticCurveTo(x-2+Math.sin(time*1.3+x*.02),q.y-h*.55,x+(n-.5)*7,q.y-h);ctx.stroke();ctx.strokeStyle='rgba(181,203,136,.42)';ctx.beginPath();ctx.moveTo(x+1,q.y+3);ctx.quadraticCurveTo(x+4,q.y-h*.45,x+7,q.y-h*.8);ctx.stroke()}
+ // hanging roots on raised platforms
+ if(q.h<100){ctx.strokeStyle='#4a3328';ctx.lineWidth=4;for(let x=q.x+28;x<q.x+q.w;x+=44){ctx.beginPath();ctx.moveTo(x,q.y+q.h);ctx.bezierCurveTo(x-5,q.y+q.h+18,x+7,q.y+q.h+35,x+(x%3-1)*5,q.y+q.h+48);ctx.stroke()}}
+ }
+ // ambient forest lighting
+ ctx.save();ctx.globalCompositeOperation='screen';let moonGlow=ctx.createRadialGradient(W*.72-camera*.03,H*.18,15,W*.72-camera*.03,H*.18,230);moonGlow.addColorStop(0,'rgba(205,218,181,.11)');moonGlow.addColorStop(1,'rgba(205,218,181,0)');ctx.fillStyle=moonGlow;ctx.fillRect(0,0,W,H);ctx.restore();
+// castle gate / crown altar
 ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=24;ctx.fillStyle='#252943';ctx.fillRect(3950,180,250,440);ctx.restore();let gateShade=ctx.createLinearGradient(3950,180,4200,620);gateShade.addColorStop(0,'#2d3543');gateShade.addColorStop(.5,'#1d2730');gateShade.addColorStop(1,'#10151d');ctx.fillStyle=gateShade;ctx.fillStyle='#171a31';ctx.fillRect(4020,250,110,370);ctx.beginPath();ctx.arc(4075,250,55,Math.PI,0);ctx.fill();ctx.fillStyle='#d6ad62';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(4040+i*35,235-i*15);ctx.lineTo(4060+i*35,205-i*15);ctx.lineTo(4080+i*35,235-i*15);ctx.fill()}
  // checkpoint banners
 ctx.fillStyle='#a84e58';ctx.fillRect(2200,420,8,200);ctx.beginPath();ctx.moveTo(2208,430);ctx.lineTo(2260,450);ctx.lineTo(2208,470);ctx.fill();ctx.fillStyle='#d4b66a';ctx.fillRect(2200,410,8,8);
