@@ -129,7 +129,7 @@ jumpQueued=false;jumpLatch=!!down('w');if(down('shift')&&p.energy>=p.dashCost&&p
   if(p.ground&&Math.abs(p.vx)>150&&p.dustTimer<=0){p.dustTimer=.12;emitParticles(p.x+(p.face<0?p.w:0),p.y+p.h-2,2,'#9b9b80','dust',28)}
   if(p.ground&&Math.abs(p.vx)>80){stepPhase+=dt*Math.max(5.2,Math.abs(p.vx)/45);const foot=Math.floor(stepPhase/Math.PI)%2;if(foot!==lastStep){lastStep=foot;sfx(Math.abs(p.vx)>330?'run':'step')}}else{stepPhase=0;lastStep=-1}
   if(p.dash>0)emitParticles(p.x+(p.face<0?p.w:0),p.y+p.h*.58,2,'#b9eee0','spark',35);
- if(p.y>H+250){damagePlayer();if(!gameOver){p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.inv=1.5;showToast('THE SHRINE GUIDES YOU BACK · VITALITY LOST')}}
+   if(p.y>H+250){p.hp=0;p.vx=p.vy=0;renderHearts();showGameOver()}
  p.inv=Math.max(0,p.inv-dt);p.attack=Math.max(0,p.attack-dt);specialVisual=Math.max(0,specialVisual-dt);p.energy=Math.min(100,p.energy+p.energyRegen*dt);
  // Checkpoints are saved only by attuning at the shrine.
  for(const s of ancientCoins)if(!s.g&&Math.abs(p.x-s.x)<35&&Math.abs(p.y-s.y)<55){s.g=1;coins++;sfx('coin')}
