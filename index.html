@@ -292,6 +292,12 @@ ctx.fillStyle='rgba(224,197,116,.75)';for(let i=0;i<30;i++){let fx=(i*167-camera
  if(specialVisual>0){const specialProgress=1-specialVisual/1.05;ctx.rotate(.18+Math.sin(specialProgress*Math.PI)*.12);ctx.shadowColor=p.className==='mage'?'#70dbff':p.className==='assassin'?'#72efcb':'#ffa74b';ctx.shadowBlur=16;ctx.strokeStyle=p.className==='mage'?'#a9efff':p.className==='assassin'?'#9ffff0':'#ffc455';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(10,-2);ctx.quadraticCurveTo(28,-18,42,-8);ctx.stroke();ctx.shadowBlur=0}else if(p.attack>0){const prog=1-p.attack/p.attackDuration;ctx.rotate(-1.35+prog*2.7);ctx.strokeStyle=p.className==='assassin'?'rgba(132,255,218,.95)':'rgba(255,244,190,.95)';ctx.lineWidth=p.className==='assassin'?3:6;ctx.beginPath();ctx.arc(2,0,p.className==='assassin'?46:58,-1.05,1.05);ctx.stroke();ctx.strokeStyle=p.className==='mage'?'rgba(126,205,255,.55)':'rgba(111,220,207,.45)';ctx.lineWidth=14;ctx.beginPath();ctx.arc(2,0,p.className==='assassin'?52:64,-.9,.9);ctx.stroke()}else ctx.rotate(p.className==='mage'?.18:p.className==='assassin'?-.05:.48);
  if(p.className==='mage'){
   ctx.strokeStyle='#9d7650';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-3,-5);ctx.lineTo(30,-12);ctx.stroke();ctx.fillStyle='#62dce9';ctx.shadowColor='#75efff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(34,-13,7,0,7);ctx.fill();ctx.fillStyle='#dffff6';ctx.beginPath();ctx.arc(34,-13,3,0,7);ctx.fill();ctx.shadowBlur=0;
+   if(p.attack>0){
+    const attackProgress=1-p.attack/p.attackDuration;
+    const shot=Math.min(1,attackProgress/.72);
+    const shotDistance=30+shot*95;
+    ctx.save();ctx.translate(34,-13);ctx.shadowColor='#75efff';ctx.shadowBlur=18;ctx.strokeStyle='rgba(157,235,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(shotDistance*.55,-12-Math.sin(shot*Math.PI)*8,shotDistance,0);ctx.stroke();ctx.fillStyle='#8cecff';ctx.beginPath();ctx.arc(shotDistance,0,4+Math.sin(shot*Math.PI)*3,0,7);ctx.fill();ctx.fillStyle='#efffff';ctx.beginPath();ctx.arc(shotDistance,0,1.8,0,7);ctx.fill();ctx.restore();
+   }
  }else if(p.className==='warrior'){
   ctx.fillStyle='#c0a554';ctx.fillRect(-5,-5,18,10);ctx.fillStyle='#8f6c36';ctx.fillRect(-7,-8,5,16);ctx.fillStyle='#bdc9ca';ctx.beginPath();ctx.moveTo(11,-7);ctx.lineTo(58,-18);ctx.lineTo(68,-10);ctx.lineTo(17,7);ctx.closePath();ctx.fill();ctx.fillStyle='#edf1e8';ctx.beginPath();ctx.moveTo(17,-3);ctx.lineTo(58,-16);ctx.lineTo(68,-10);ctx.lineTo(17,2);ctx.closePath();ctx.fill();
  }else{
