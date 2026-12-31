@@ -170,7 +170,7 @@ ctx.save();ctx.translate(-camera*.12,0);for(let i=-1;i<8;i++){poly([[i*300,H*.62
 ctx.save();ctx.translate(-camera*.28,0);ctx.fillStyle='#10271f';for(let x=-260;x<worldW;x+=190){ctx.fillRect(x,H*.42,22,H*.58);ctx.beginPath();ctx.moveTo(x-38,H*.55);ctx.lineTo(x+11,H*.23);ctx.lineTo(x+58,H*.55);ctx.fill();ctx.beginPath();ctx.moveTo(x-50,H*.68);ctx.lineTo(x+11,H*.34);ctx.lineTo(x+70,H*.68);ctx.fill()}ctx.fillStyle='rgba(105,151,111,.28)';for(let x=-180;x<worldW;x+=270){ctx.fillRect(x,H*.49,6,H*.51);ctx.beginPath();ctx.arc(x+3,H*.49,54,0,7);ctx.fill()}ctx.restore();
  // clouds/motes
 ctx.fillStyle='rgba(210,190,180,.08)';for(let i=0;i<7;i++){let x=(i*310-camera*.18+time*3)% (W+400)-200;ctx.beginPath();ctx.ellipse(x,H*(.28+(i%3)*.08),85,12,0,0,7);ctx.fill()}ctx.restore();
- ctx.save();ctx.translate((shake?(Math.random()-0.5)*shake:0),H-720);ctx.scale(scale,scale);ctx.translate(-camera/scale,0);
+ ctx.save();ctx.translate((shake?(Math.random()-0.5)*shake:0),H-720);ctx.scale(scale,scale);ctx.translate(-camera,0);
  // foreground forest canopy
 ctx.save();ctx.translate(-camera*.75,0);ctx.fillStyle='#0b1a16';for(let x=-200;x<worldW+400;x+=170){ctx.fillRect(x+70,420,10,300);ctx.beginPath();ctx.arc(x+75,410,58,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+25,430,42,0,7);ctx.fill()}ctx.restore();
   // grounded stone platforms with moss, roots and volumetric lighting
