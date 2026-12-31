@@ -108,7 +108,7 @@ function update(dt){if(!started||paused||won||gameOver)return;time+=dt;const p=p
  if(down('j')&&p.attack<=0){
    p.attack=p.attackDuration;
    if(p.className==='mage'){
-    sfx('mana');mageProjectiles.push({x:p.x+p.w*.5+p.face*30,y:p.y+24,vx:p.face*520,life:2.2,damage:p.damage});
+    if(p.energy>=8){p.energy-=8;sfx('mana');mageProjectiles.push({x:p.x+p.w*.5+p.face*30,y:p.y+24,vx:p.face*520,life:2.2,damage:p.damage})}else{showToast('NOT ENOUGH MP · MANA RECHARGES OVER TIME')}
    }else{
     sfx('swing');
    if(boss.active&&boss.alive&&Math.abs((boss.x+boss.w*.5)-(p.x+p.w*.5))<108&&Math.abs((boss.y+boss.h*.5)-(p.y+p.h*.5))<78&&(p.face>0?(boss.x+boss.w*.5)-(p.x+p.w*.5)>=-18:(boss.x+boss.w*.5)-(p.x+p.w*.5)<=18)){boss.hp-=p.damage;boss.flash=.16;sfx('enemyHit');shake=7;emitParticles(boss.x+boss.w*.5,boss.y+boss.h*.5,9,'#f3d17a','spark',120);if(boss.hp<=0){boss.hp=0;boss.alive=false;showToast('THE HOLLOW KING IS DEFEATED · CLAIM THE CROWN');sfx('enemyDown')}}
